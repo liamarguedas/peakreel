@@ -65,12 +65,14 @@ def test_game_hashtag() -> None:
     assert game_hashtag("!!!") is None
 
 
-def test_default_captions_never_name_the_streamer() -> None:
-    # The name is on the video (the name band); the reviewer wants it only there.
+def test_default_captions_name_the_streamer_only_as_a_hashtag() -> None:
+    # The name is on the video (the name band); in the caption only as the hashtag
+    # people search for, never in the words.
     settings = PublishConfig()
     for platform in ("youtube", "tiktok", "instagram", "facebook"):
         meta = build_metadata(facts(game="Grand Theft Auto VI"), platform, settings)
-        assert "alpha" not in meta.text.lower() and "twitch.tv" not in meta.text
+        assert "#Alpha" in meta.text and "twitch.tv" not in meta.text
+        assert "alpha" not in meta.text.lower().replace("#alpha", "")
         assert "@" not in meta.text and meta.credit == ""
         assert validate(meta, settings.limits(platform)) == []
         assert "#GrandTheftAutoVI" in meta.text
@@ -91,8 +93,10 @@ def test_a_template_with_credit_and_mentions_uses_only_known_handles() -> None:
 def test_instagram_keeps_five_hashtags() -> None:
     channel = ChannelConfig(name="alpha", hashtags=("a1", "a2", "a3", "a4"))
     meta = build_metadata(facts(channel=channel, game="Some Game"), "instagram", PublishConfig())
-    assert meta.hashtags == ("a1", "a2", "a3", "a4", "SomeGame")
-    assert "kept the first 5 of 7 hashtags" in meta.notes
+    assert meta.hashtags == ("Alpha", "a1", "a2", "a3", "a4")  # the streamer's name first
+    assert "kept the first 5 of 8 hashtags" in meta.notes
+    plain = PublishConfig(streamer_hashtag=False)
+    assert build_metadata(facts(channel=channel), "instagram", plain).hashtags[0] == "a1"
     assert validate(meta, PublishConfig().instagram) == []
 
 
@@ -103,7 +107,7 @@ def test_shortening_order_description_then_hashtags_then_title() -> None:
     assert measure(meta.text, "utf16") <= 120
     assert CREDIT in meta.text
     assert "description shortened" in meta.notes
-    assert meta.hashtags == ("twitch", "clips")  # description went first
+    assert meta.hashtags == ("Alpha", "twitch", "clips")  # description went first
 
     tight = PublishConfig.model_validate({"tiktok": {"text_max": 60, "text_unit": "utf16"}})
     meta = build_metadata(facts(title="A fairly long title here"), "tiktok", tight, CREDITED)
@@ -246,7 +250,8 @@ def test_approving_exports_a_package_per_platform(
     ]  # fmt: skip
     caption = (tiktok / "description.txt").read_text(encoding="utf-8")
     assert caption.startswith("Huge play")
-    assert "alpha" not in caption.lower()  # the name is on the video only
+    assert "alpha" not in caption.lower().replace("#alpha", "")  # in words: video only
+    assert "#Alpha" in caption
     assert "#GrandTheftAutoVI" in caption
     assert (tiktok / "video.mp4").read_bytes() == b"v"
     assert "UNKNOWN" in (tiktok / "checklist.md").read_text(encoding="utf-8")

@@ -1158,6 +1158,9 @@ class PublishConfig(_Model):
         Where export packages go, relative to ``paths.data_dir``.
     hashtags : tuple of str
         Hashtags added to every clip, after the channel's and the game's.
+    streamer_hashtag : bool
+        Start with a hashtag of the streamer's name (``#Zackrawrr``): people search
+        for it.
     game_hashtag : bool
         Add a hashtag made from the stream's game (``#GrandTheftAutoVI``) when
         Twitch stream status is known.
@@ -1192,6 +1195,7 @@ class PublishConfig(_Model):
     platforms: tuple[Platform, ...] = PLATFORMS
     dir: Path = Path("publish")
     hashtags: tuple[str, ...] = ("twitch", "clips")
+    streamer_hashtag: bool = True
     game_hashtag: bool = True
     max_attempts: _PositiveInt = 5
     retry_initial_s: _PositiveFloat = 60.0

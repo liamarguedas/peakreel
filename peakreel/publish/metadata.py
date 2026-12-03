@@ -21,7 +21,8 @@ One clip becomes one :class:`PostMetadata` per platform, built from a template i
 ``{source}``
     The channel's URL.
 ``{hashtags}``
-    ``#tag #tag ...``: the channel's, the game's, then ``publish.hashtags``.
+    ``#tag #tag ...``: the streamer's name, the channel's, the moment's, the game's,
+    then ``publish.hashtags``.
 
 Lines that render empty are dropped, and runs of blank lines collapse to one.
 
@@ -191,7 +192,12 @@ class PostMetadata:
 def _hashtags(
     facts: ClipFacts, settings: PublishConfig, account: PublishAccount | None
 ) -> list[str]:
-    candidates = [*facts.channel.hashtags, *facts.hashtags]
+    candidates: list[str] = []
+    if settings.streamer_hashtag:
+        tag = game_hashtag(facts.channel.display)  # same cleanup: words glued, capitalized
+        if tag:
+            candidates.append(tag)
+    candidates += [*facts.channel.hashtags, *facts.hashtags]
     if settings.game_hashtag and facts.game:
         tag = game_hashtag(facts.game)
         if tag:
@@ -295,7 +301,7 @@ def build_metadata(
     <BLANKLINE>
     bro did not see that coming
     <BLANKLINE>
-    #twitch #clips
+    #Alpha #twitch #clips
     """
     limits = settings.limits(platform)
     account_templates = account.templates.get(platform) if account is not None else None
