@@ -51,20 +51,23 @@ _DEFAULT_PAUSE_S = 3600.0
 # A free model busy at its provider (429 without a reset time): back in minutes.
 _BUSY_PAUSE_S = 120.0
 
-_PROMPT = """You review short vertical clips cut from live game streams for a highlights channel.
-Watch the clip (picture and sound). Judge it for a stranger scrolling Shorts or Reels
-who has never seen this streamer.
+_PROMPT = """You review short vertical clips cut from live Twitch streams for a highlights channel.
+The stream can show anything: a game, just chatting, IRL outdoors, a reaction, sports,
+music, cooking. Watch the clip (picture and sound). Judge it for a stranger scrolling
+Shorts or Reels who has never seen this streamer.
 
-A good clip has something happen: a funny fail, a big play, a scare, rage, a
-surprising game moment, a great reaction to what is on screen. A weak clip is the
-streamer talking with chat, reading donations or answering questions, a menu or
-loading screen, or an inside joke that needs context.
+A good clip has something happen that works on its own: a funny fail, a big play, a
+scare, rage, a surprising moment, a great reaction, a funny or wild line, something
+unexpected on camera or in real life. A weak clip needs context: small talk with chat,
+reading donations or answering questions with no payoff, a menu, loading or waiting
+screen, an inside joke, or nothing happening.
 
-Context: streamer {channel}; game {game}; chat at that moment: {chat}.
+Context: streamer {channel}; stream category {game}; chat at that moment: {chat}.
 Give a score from 1 (nothing happens) to 10 (would go viral), one sentence on what
 happens (plain and factual, for the channel owner), a title and a description written
 in {language}, 3 to 5 hashtags in {language} people would search for this moment
-(without "#", without the streamer's or the game's name: those are added separately),
+(without "#", without the streamer's name or the stream's category: those are added
+separately),
 the reason for the score, whether a viewer's personal information is readable on
 screen (a real name with an address, a phone number, a private message), and whether
 the clip shows or plays sexual content: nudity (in-game characters too, and posters or

@@ -123,13 +123,15 @@ class FakeHelix(HelixClient):
     def __init__(self, streams: list[StreamInfo]) -> None:
         super().__init__(Credentials("cid", "secret"))
         self.streams = streams
+        self.asked: list[str | None] = []
 
     def game_id(self, name: str) -> str | None:
         return "516575" if name == "Grand Theft Auto VI" else None
 
     def top_streams(
-        self, game_id: str, languages: Sequence[str] | None = None, limit: int = 100
+        self, game_id: str | None, languages: Sequence[str] | None = None, limit: int = 100
     ) -> list[StreamInfo]:
+        self.asked.append(game_id)
         return sorted(self.streams, key=lambda x: x.viewers, reverse=True)[:limit]
 
     def live_streams(self, logins: Sequence[str]) -> dict[str, StreamInfo]:
@@ -163,6 +165,37 @@ def pipeline_for(
         recorder_factory=lambda name: IdleRecorder(name, config.record, config.buffer_dir),
         clock=lambda: T0, notifier=Notifier(config.notify, senders=[]), helix=helix, locks=locks,
     )  # fmt: skip
+
+
+async def test_discovery_takes_all_of_twitch_but_excluded_categories(
+    write_config: WriteConfig,
+) -> None:
+    config = load_config(
+        write_config(
+            {
+                "discover": {
+                    "enabled": True,
+                    "exclude_categories": ["pools, hot tubs, and beaches"],
+                },
+                "publish": {"accounts": [{"id": "en", "languages": ["en"]}]},
+                "captions": {"enabled": False},
+            }
+        )
+    )
+    assert config.discover.category is None
+    chatting = StreamInfo("talker", "Just Chatting", "", 9000, T0, "en")
+    pool = StreamInfo("pool", "Pools, Hot Tubs, and Beaches", "", 8000, T0, "en")
+    helix = FakeHelix([chatting, pool, s("gamer", 700)])
+    with ChannelLocks(config.run_dir / "locks", []) as locks:
+        pipeline = LivePipeline(
+            config, [], Path("ffmpeg"), source=JoinableChat(),  # type: ignore[arg-type]
+            recorder_factory=lambda name: IdleRecorder(name, config.record, config.buffer_dir),
+            clock=lambda: T0, notifier=Notifier(config.notify, senders=[]), helix=helix,
+            locks=locks,
+        )  # fmt: skip
+        streams = await pipeline._discovery_streams()  # pyright: ignore[reportPrivateUsage]
+    assert helix.asked == [None]  # no category looked up: all of Twitch
+    assert [x.login for x in streams] == ["talker", "gamer"]
 
 
 async def test_discovery_adds_and_removes_channels_while_running(discovery_config: Config) -> None:

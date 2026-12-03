@@ -279,6 +279,11 @@ def test_audit_rejection_reasons_and_taste_examples(
     taste = auto.taste_examples(conn)
     assert taste.startswith("- REJECTED (nothing happens) · ") and "chat: yes x17, no x9" in taste
     assert auto.taste_examples(conn, exclude=clip_id) == ""  # never shows the judged clip
+    conn.execute("UPDATE clips SET review_reason = 'not_gta' WHERE id = ?", (clip_id,))
+    conn.commit()
+    assert auto.taste_examples(conn) == ""  # GTA-only days: says nothing about taste now
+    conn.execute("UPDATE clips SET review_reason = 'boring' WHERE id = ?", (clip_id,))
+    conn.commit()
 
     # Another state clears the reason; an unknown reason is refused.
     assert (

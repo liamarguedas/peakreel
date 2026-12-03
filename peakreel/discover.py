@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from peakreel.config import DiscoverConfig
 from peakreel.twitch.helix import StreamInfo
 
-__all__ = ["DiscoveryPlan", "plan_discovery"]
+__all__ = ["DiscoveryPlan", "drop_excluded_categories", "plan_discovery"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +44,34 @@ class DiscoveryPlan:
     add: list[StreamInfo] = field(default_factory=list[StreamInfo])
     remove: dict[str, str] = field(default_factory=dict[str, str])
     seen: dict[str, float] = field(default_factory=dict[str, float])
+
+
+def drop_excluded_categories(
+    streams: Sequence[StreamInfo], settings: DiscoverConfig
+) -> list[StreamInfo]:
+    """Leave out streams in one of ``settings.exclude_categories``.
+
+    Parameters
+    ----------
+    streams : sequence of StreamInfo
+    settings : DiscoverConfig
+
+    Returns
+    -------
+    list of StreamInfo
+        ``streams`` in order, without those whose category is excluded (any case).
+
+    Examples
+    --------
+    >>> from peakreel.config import DiscoverConfig
+    >>> streams = [StreamInfo("a", "ASMR", "", 9, 0.0, "en"),
+    ...            StreamInfo("b", "Just Chatting", "", 5, 0.0, "en")]
+    >>> settings = DiscoverConfig(exclude_categories=("asmr",))
+    >>> [s.login for s in drop_excluded_categories(streams, settings)]
+    ['b']
+    """
+    excluded = {name.casefold() for name in settings.exclude_categories}
+    return [s for s in streams if s.game.casefold() not in excluded]
 
 
 def plan_discovery(

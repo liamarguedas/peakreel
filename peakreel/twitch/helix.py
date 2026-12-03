@@ -406,13 +406,14 @@ class HelixClient:
         return str(rows[0]["id"]) if rows else None
 
     def top_streams(
-        self, game_id: str, languages: Sequence[str] | None = None, limit: int = 100
+        self, game_id: str | None, languages: Sequence[str] | None = None, limit: int = 100
     ) -> list[StreamInfo]:
         """Return the category's live streams, most viewers first.
 
         Parameters
         ----------
-        game_id : str
+        game_id : str or None
+            ``None``: the top live streams of all of Twitch.
         languages : sequence of str, optional
             Stream languages to keep (Twitch filters them).
         limit : int, default 100
@@ -425,7 +426,8 @@ class HelixClient:
         streams: list[StreamInfo] = []
         cursor: str | None = None
         while len(streams) < limit:
-            params = [("game_id", game_id), ("type", "live"), ("first", "100")]
+            params = [("game_id", game_id)] if game_id else []
+            params += [("type", "live"), ("first", "100")]
             params += [("language", code) for code in languages or ()]
             if cursor:
                 params.append(("after", cursor))

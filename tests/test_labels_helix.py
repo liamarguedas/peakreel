@@ -208,11 +208,12 @@ def api() -> Iterator[tuple[FakeTwitchApi, str]]:
             elif url.path == "/helix/games":
                 found = query["name"][0] == "Grand Theft Auto VI"
                 self._send(200, {"data": [{"id": "516575"}] if found else []})
-            elif url.path == "/helix/streams" and "game_id" in query:
+            elif url.path == "/helix/streams" and "user_login" not in query:
                 languages = set(query.get("language", []))
+                game = query.get("game_id", [None])[0]  # none: all of Twitch
                 rows = [
                     s for s in state.streams
-                    if s.get("game_id") == query["game_id"][0]
+                    if game in (None, s.get("game_id"))
                     and (not languages or s["language"] in languages)
                 ]  # fmt: skip
                 start = int(query.get("after", ["0"])[0])
@@ -352,3 +353,11 @@ def test_category_and_top_streams(api: tuple[FakeTwitchApi, str]) -> None:
     assert [s.login for s in filtered] == ["big", "top_pt", "mid"]
     pages = [r for r in state.requests if r.startswith("GET /helix/streams?game_id")]
     assert len(pages) >= 3  # followed the cursor
+
+    state.streams.append({**stream("chatter", 50000, "en"), "game_id": "509658",
+                          "game_name": "Just Chatting"})  # fmt: skip
+    state.requests.clear()
+    anything = helix.top_streams(None, ["en"])
+    assert [s.login for s in anything] == ["big", "chatter", "small"]
+    assert anything[1].game == "Just Chatting"
+    assert not any("game_id" in r for r in state.requests)  # no category: all of Twitch
