@@ -422,6 +422,7 @@ def taste_examples(
             "FROM clips c JOIN channels ch ON ch.id = c.channel_id "
             "LEFT JOIN spikes s ON s.id = c.spike_id "
             "WHERE c.state = ? AND c.reviewed_by = 'person' AND c.translation_of IS NULL "
+            "AND c.review_reason IS NOT 'not_gta' "  # from the GTA-only days: not taste
             "AND c.id IS NOT ? ORDER BY c.reviewed_at DESC LIMIT ?",
             (state, exclude, per_side),
         ).fetchall()

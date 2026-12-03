@@ -1339,8 +1339,9 @@ class DiscoverConfig(_Model):
     enabled : bool
     platforms : tuple of {"twitch", "kick"}
         Where to discover; Kick needs ``peakreel kick setup`` and the webhook.
-    category : str
-        Twitch category (game) name, exactly as on Twitch.
+    category : str or None
+        Twitch category (game) name, exactly as on Twitch; ``None``: the top live
+        streams of all of Twitch, whatever they show.
     kick_category : str
         The same category's name on Kick, exactly as on Kick.
     languages : tuple of str or None
@@ -1363,11 +1364,14 @@ class DiscoverConfig(_Model):
         Permission given to discovered streamers (they were not asked).
     exclude : tuple of str
         Channels never to discover.
+    exclude_categories : tuple of str
+        Twitch categories never to discover (any case), for example ones whose clips
+        Instagram bans accounts for. A running channel that switches to one stops.
     """
 
     enabled: bool = False
     platforms: tuple[StreamPlatform, ...] = ("twitch",)
-    category: str = "Grand Theft Auto VI"
+    category: str | None = None
     kick_category: str = "Grand Theft Auto VI"
     languages: tuple[str, ...] | None = None
     max_channels: _PositiveInt = 10
@@ -1377,6 +1381,7 @@ class DiscoverConfig(_Model):
     keep_min: Annotated[float, Field(ge=0)] = 20.0
     permission: Literal["granted", "credit_only", "unknown"] = "credit_only"
     exclude: tuple[str, ...] = ()
+    exclude_categories: tuple[str, ...] = ()
 
     @field_validator("languages")
     @classmethod

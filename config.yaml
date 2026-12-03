@@ -201,7 +201,7 @@ safety:
   word_lists_dir: safety      # under data_dir
   music_threshold: 0.35       # beat score; talk and gameplay measured 0.04-0.21
   alerts: false               # flag subs, gifts, cheers, raids: off, Gemini checks the screen
-  words: false                # blocked-word flag: off, GTA streams swear constantly
+  words: false                # blocked-word flag: off, streams swear constantly
 
 # Same moment on several channels (co-streams): keep the best clip, flag the rest.
 # Check two clips with `peakreel safety compare a.mp4 b.mp4`.
@@ -223,13 +223,13 @@ kick:
 golive:
   poll_s: 60
 
-# Record the top live streamers of a Twitch category automatically, next to the
-# channels above (docs/discovery.md). Needs `peakreel twitch login`.
+# Record the top live streamers of Twitch (or of one category) automatically, next
+# to the channels above (docs/discovery.md). Needs `peakreel twitch login`.
 # Check the choice first with `peakreel discover preview`.
 discover:
   enabled: false
   platforms: [twitch]               # add kick after `peakreel kick setup` (docs/kick.md)
-  category: "Grand Theft Auto VI"   # exact Twitch name
+  category: null                    # null: all of Twitch; or an exact Twitch name ("Grand Theft Auto VI")
   kick_category: "Grand Theft Auto VI"  # exact Kick name
   max_channels: 10                  # recorded at once, manual channels included
   min_viewers: 500
@@ -238,6 +238,9 @@ discover:
   keep_min: 20                      # grace before dropping one that fell out of the top
   permission: credit_only           # discovered streamers were not asked; unknown = never public
   exclude: []
+  # Categories never recorded: Instagram bans accounts for their clips (suggestive or
+  # gambling content), and auto review would reject them anyway.
+  exclude_categories: ["Pools, Hot Tubs, and Beaches", ASMR, Slots, Virtual Casino]
 
 # Publishing (M9). Approving a clip in the review tool queues it for each platform.
 # `export` writes a ready-to-post package per platform under data/publish/ (manual
@@ -255,10 +258,9 @@ publish:
   # TikTok is not posted (2026-11-19): its API stays closed without an app audit, uploading
   # by hand did not scale and scripted uploads break its terms. Add it back here to export.
   platforms: [youtube, instagram, facebook]   # default selection when approving
-  # After the channel's and the game's hashtags. Instagram keeps only the first 5,
-  # so these are the GTA tags people search, then twitch.
-  hashtags: [GTA6, GTAVI, GTA, twitch]
-  game_hashtag: true          # #GrandTheftAutoVI from Twitch stream status
+  # After the channel's and the category's hashtags. Instagram keeps only the first 5.
+  hashtags: [twitch, twitchclips, streamer]
+  game_hashtag: true          # #JustChatting, #GrandTheftAutoVI... from Twitch stream status
   # Your posting accounts, one per language. A clip goes to the account for its
   # language (the channel's `language`, else Twitch's broadcast language, else the
   # language heard in the clip; the reviewer can change it). A clip whose language

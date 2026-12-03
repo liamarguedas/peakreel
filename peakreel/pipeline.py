@@ -46,7 +46,7 @@ from peakreel.config import Config, ConfigError
 from peakreel.db import connect, init_db
 from peakreel.detect.filters import ChatFilter, excitement
 from peakreel.detect.spikes import Spike, SpikeDetector
-from peakreel.discover import plan_discovery
+from peakreel.discover import drop_excluded_categories, plan_discovery
 from peakreel.health import ProcessHealth, sample_machine
 from peakreel.health import sample as sample_health
 from peakreel.kick.api import KickApi, KickError
@@ -495,18 +495,23 @@ class LivePipeline:
         streams: list[StreamInfo] = []
         if "twitch" in settings.platforms and self._helix is not None:
             helix = self._helix
-            if "twitch" not in self._category_ids:
-                game = await asyncio.to_thread(helix.game_id, settings.category)
-                if game is None:
-                    log.error("discovery: no Twitch category with that name",
-                              category=settings.category)  # fmt: skip
-                else:
-                    self._category_ids["twitch"] = game
-            game_id = self._category_ids.get("twitch")
-            if game_id is not None:
+            if settings.category is None:  # all of Twitch
                 streams += await asyncio.to_thread(
-                    helix.top_streams, str(game_id), settings.languages, _DISCOVERY_DEPTH
+                    helix.top_streams, None, settings.languages, _DISCOVERY_DEPTH
                 )
+            else:
+                if "twitch" not in self._category_ids:
+                    game = await asyncio.to_thread(helix.game_id, settings.category)
+                    if game is None:
+                        log.error("discovery: no Twitch category with that name",
+                                  category=settings.category)  # fmt: skip
+                    else:
+                        self._category_ids["twitch"] = game
+                game_id = self._category_ids.get("twitch")
+                if game_id is not None:
+                    streams += await asyncio.to_thread(
+                        helix.top_streams, str(game_id), settings.languages, _DISCOVERY_DEPTH
+                    )
         if "kick" in settings.platforms and self._kick is not None:
             kick = self._kick
             if "kick" not in self._category_ids:
@@ -521,7 +526,7 @@ class LivePipeline:
                 streams += await asyncio.to_thread(
                     kick.top_streams, int(category_id), settings.languages, _DISCOVERY_DEPTH
                 )
-        return streams
+        return drop_excluded_categories(streams, settings)
 
     async def _discover(self) -> None:
         """Keep the top live streamers of the discovery category recorded."""

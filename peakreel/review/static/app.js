@@ -194,7 +194,7 @@ function card(clip) {
   const row = el("div", { class: "row" }, approve, reject);
   // Rejecting asks why (one tap): the reasons teach auto review (peakreel.review.auto.taste_examples).
   const reasons = el("div", { class: "reasons", hidden: "" }, el("p", { text: "Why reject it?" }));
-  REJECT_REASONS.forEach(([code, label], i) => {
+  REJECT_REASONS.filter(([code]) => code !== "not_gta").forEach(([code, label], i) => {
     const button = el("button", { type: "button" }, el("kbd", { text: String(i + 1) }), label);
     button.addEventListener("click", () => save("rejected", code));
     reasons.append(button);
@@ -948,7 +948,7 @@ showTheme();
 }
 
 const REJECT_REASONS = [["boring", "Boring"], ["no_context", "Needs context"], ["not_gta", "Not GTA"],
-                        ["bad_video", "Bad video"], ["repeat", "Repeat"], ["other", "Other"]]; // store.REJECT_REASONS
+                        ["bad_video", "Bad video"], ["repeat", "Repeat"], ["other", "Other"]]; // store.REJECT_REASONS; not_gta: GTA-only days, label kept for old clips
 
 function reasonLabel(code) {
   return REJECT_REASONS.find(([c]) => c === code)?.[1] || code;

@@ -1565,12 +1565,13 @@ app.add_typer(discover_app, name="discover")
 @discover_app.command("preview")
 def discover_preview(
     category: Annotated[
-        str | None, typer.Option(help="Category name (default: discover.category).")
+        str | None,
+        typer.Option(help="Category name (default: discover.category; unset: all of Twitch)."),
     ] = None,
     top: Annotated[int, typer.Option(help="How many live streams to list.")] = 25,
 ) -> None:
     """List the category's top live streams now, and which ones discovery would record."""
-    from peakreel.discover import plan_discovery
+    from peakreel.discover import drop_excluded_categories, plan_discovery
     from peakreel.kick.api import KickApi, KickError
     from peakreel.kick.api import load_credentials as load_kick
     from peakreel.twitch.helix import HelixClient, HelixError, StreamInfo, load_credentials
@@ -1585,8 +1586,8 @@ def discover_preview(
             raise _fail("no Twitch credentials: run `peakreel twitch login` first")
         client = HelixClient(credentials)
         try:
-            game_id = client.game_id(name)
-            if game_id is None:
+            game_id = client.game_id(name) if name else None
+            if name and game_id is None:
                 raise _fail(f"no Twitch category named {name!r} (use the exact name from Twitch)")
             streams += client.top_streams(game_id, settings.languages, 500)
         except HelixError as exc:
@@ -1603,8 +1604,9 @@ def discover_preview(
             streams += kick.top_streams(kick_id, settings.languages, 500)
         except KickError as exc:
             raise _fail(str(exc)) from exc
+    streams = drop_excluded_categories(streams, settings)
     streams.sort(key=lambda x: x.viewers, reverse=True)
-    name = category or settings.category
+    name = category or settings.category or "All of Twitch"
     try:
         blocked = load_blocklist(config.blocklist_path)
     except ConfigError as exc:
@@ -1640,7 +1642,10 @@ def discover_preview(
         else:
             mark = "no slot"
         login, language = stream.login, stream.language
-        typer.echo(f"{rank:>3}. {login:<22} {language:<3} {stream.viewers:>7} viewers  {mark}")
+        typer.echo(
+            f"{rank:>3}. {login:<22} {language:<3} {stream.viewers:>7} viewers  {mark:<11} "
+            f"{stream.game}"
+        )
 
 
 gemini_app = typer.Typer(

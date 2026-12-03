@@ -1,6 +1,7 @@
-# Category discovery: record the top streamers of a game
+# Discovery: record the top streamers of Twitch
 
-Besides the streamers listed by hand under `channels:`, Peakreel can follow a Twitch category (for example Grand Theft Auto VI) and record its most watched live streams, starting and stopping them while it runs.
+Besides the streamers listed by hand under `channels:`, Peakreel can record the most watched live streams of Twitch, starting and stopping them while it runs.
+By default that is all of Twitch, whatever the stream shows; `category` narrows it to one category (for example Grand Theft Auto VI).
 
 Needs `peakreel twitch login` (Twitch API).
 
@@ -9,7 +10,7 @@ Needs `peakreel twitch login` (Twitch API).
 ```yaml
 discover:
   enabled: true
-  category: "Grand Theft Auto VI"   # exact Twitch name
+  category: null                    # null: all of Twitch; or an exact Twitch name
   max_channels: 10                  # recorded at once, manual channels included
   min_viewers: 500
   languages: null                   # null: the languages of publish.accounts (en, es, pt, ja)
@@ -17,6 +18,7 @@ discover:
   keep_min: 20
   permission: credit_only           # given to discovered streamers (they were not asked)
   exclude: []                       # never discover these
+  exclude_categories: ["Pools, Hot Tubs, and Beaches", ASMR, Slots, Virtual Casino]
 ```
 
 Check the choice before turning it on:
@@ -25,15 +27,17 @@ Check the choice before turning it on:
 uv run peakreel discover preview
 ```
 
-It lists the category's top live streams and, for each, whether it would be recorded, or why not (manual, blocked, no account for its language, few viewers, no slot).
+It lists the top live streams with their category and, for each, whether it would be recorded, or why not (manual, blocked, no account for its language, few viewers, no slot).
 
 ## How it chooses
 
-- Every `refresh_min` minutes Twitch is asked for the category's live streams, most viewers first.
+- Every `refresh_min` minutes Twitch is asked for its live streams (or the category's), most viewers first.
+- Streams in one of `exclude_categories` are left out: Instagram bans accounts for suggestive and gambling clips, and auto review would reject them anyway.
+  A recorded channel that switches to one is stopped at once.
 - Candidates speak a language that has a posting account (or one of `languages`), have at least `min_viewers`, and are not blocklisted, excluded or already configured by hand.
 - Manual channels always run and use slots first; discovered ones fill the rest up to `max_channels`.
 - A recorded channel stays while it is live and within the wider top (`max_channels * 1.5` places); once it falls further it stays `keep_min` more minutes, so a small ranking change never cuts a recording.
-  It is stopped at once when it goes offline or leaves the category.
+  It is stopped at once when it goes offline or leaves the category (or the top 500).
 - A channel already recorded by another Peakreel process is skipped.
 
 Adding a channel takes its lock, starts its recorder and joins its chat; removing it does the reverse.
